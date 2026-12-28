@@ -1,84 +1,134 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+const DATE_MENU_KEY = 'center-date-menu';
+const QUICK_SETTINGS_KEY = 'center-quick-settings';
+
 export default class CenteredDateMenuExtension extends Extension {
     enable() {
-        const dateMenu = Main.panel.statusArea.dateMenu;
-        const boxPointer = dateMenu?.menu?._boxPointer;
+        this._settings = this.getSettings();
+        this._patches = new Map();
 
-        console.log('[Centered Date Menu] enable(): dateMenu=%s boxPointer=%s',
-            Boolean(dateMenu), Boolean(boxPointer));
+        this._settingsChangedId = this._settings.connect('changed', () => {
+            this._syncPatches();
+        });
 
-        if (!boxPointer) {
-            console.error('[Centered Date Menu] Could not find the date menu BoxPointer');
-            return;
+        this._syncPatches();
+    }
+
+    _getTargets() {
+        const statusArea = Main.panel.statusArea;
+
+        return [
+            {
+                key: DATE_MENU_KEY,
+                boxPointer: statusArea.dateMenu?.menu?._boxPointer,
+            },
+            {
+                key: QUICK_SETTINGS_KEY,
+                boxPointer: statusArea.quickSettings?.menu?._boxPointer,
+            },
+        ];
+    }
+
+    _syncPatches() {
+        const targets = this._getTargets();
+        const desired = new Map();
+
+        for (const {key, boxPointer} of targets) {
+            if (!boxPointer)
+                continue;
+
+            const shouldCenter = this._settings.get_boolean(key);
+            desired.set(boxPointer, (desired.get(boxPointer) ?? false) || shouldCenter);
         }
 
-        this._boxPointer = boxPointer;
-        this._originalReposition = boxPointer._reposition;
+        // Remove overrides that are no longer enabled.
+        for (const [boxPointer, originalReposition] of this._patches) {
+            if (desired.get(boxPointer))
+                continue;
 
-        if (typeof this._originalReposition !== 'function') {
-            console.error('[Centered Date Menu] BoxPointer._reposition is not a function');
-            return;
+            boxPointer._reposition = originalReposition;
+            boxPointer.queue_relayout();
+            this._patches.delete(boxPointer);
         }
 
-        const originalReposition = this._originalReposition;
+        // Install overrides for enabled popup types.
+        for (const [boxPointer, shouldCenter] of desired) {
+            if (!shouldCenter || this._patches.has(boxPointer))
+                continue;
 
-        boxPointer._reposition = function (allocationBox) {
-            console.log('[Centered Date Menu] _reposition() called');
-            originalReposition.call(this, allocationBox);
+            const originalReposition = boxPointer._reposition;
 
-            const workArea = this._workArea;
-            if (!workArea) {
-                console.error('[Centered Date Menu] _workArea is unavailable');
-                return;
+            if (typeof originalReposition !== 'function') {
+                console.error('[Centered Date Menu] BoxPointer._reposition is unavailable');
+                continue;
             }
 
-            const [, , naturalWidth] = this.get_preferred_size();
-            const padding = this.get_theme_node().get_length('-arrow-rise');
-            const minX = workArea.x + padding;
-            const maxX = Math.max(minX, workArea.x + workArea.width - padding - naturalWidth);
-            const centeredX = Math.clamp(
-                workArea.x + (workArea.width - naturalWidth) / 2,
-                minX,
-                maxX
-            );
+            this._patches.set(boxPointer, originalReposition);
 
-            let parent = this.get_parent();
-            let success = false;
-            let x = 0;
-            let y = 0;
+            boxPointer._reposition = function (allocationBox) {
+                originalReposition.call(this, allocationBox);
 
-            while (!success && parent) {
-                [success, x, y] = parent.transform_stage_point(centeredX, workArea.y);
-                if (!success)
-                    parent = parent.get_parent();
-            }
+                const workArea = this._workArea;
+                if (!workArea)
+                    return;
 
-            if (!success) {
-                console.error('[Centered Date Menu] Could not transform centered stage coordinates to parent coordinates');
-                return;
-            }
+                const [, , naturalWidth] = this.get_preferred_size();
+                const padding = this.get_theme_node().get_length('-arrow-rise');
+                const minX = workArea.x + padding;
+                const maxX = Math.max(
+                    minX,
+                    workArea.x + workArea.width - padding - naturalWidth
+                );
+                const centeredX = Math.clamp(
+                    workArea.x + (workArea.width - naturalWidth) / 2,
+                    minX,
+                    maxX
+                );
 
-            allocationBox.set_origin(Math.floor(x), allocationBox.y1);
-            this.setArrowOrigin(naturalWidth / 2);
+                let parent = this.get_parent();
+                let success = false;
+                let x = 0;
+                let y = 0;
 
-            console.log('[Centered Date Menu] centered: workAreaX=%d workAreaWidth=%d popupWidth=%d popupX=%d',
-                workArea.x, workArea.width, naturalWidth, Math.floor(x));
-        };
+                while (!success && parent) {
+                    [success, x, y] = parent.transform_stage_point(centeredX, workArea.y);
+                    if (!success)
+                        parent = parent.get_parent();
+                }
 
-        boxPointer.queue_relayout();
-        console.log('[Centered Date Menu] Installed BoxPointer._reposition override');
+                if (!success) {
+                    console.error(
+                        '[Centered Date Menu] Could not transform centered stage coordinates'
+                    );
+                    return;
+                }
+
+                allocationBox.set_origin(Math.floor(x), allocationBox.y1);
+                this.setArrowOrigin(naturalWidth / 2);
+            };
+
+            boxPointer.queue_relayout();
+        }
     }
 
     disable() {
-        if (this._boxPointer && this._originalReposition) {
-            this._boxPointer._reposition = this._originalReposition;
-            this._boxPointer.queue_relayout();
+        if (this._settings && this._settingsChangedId) {
+            this._settings.disconnect(this._settingsChangedId);
+            this._settingsChangedId = null;
         }
 
-        this._boxPointer = null;
-        this._originalReposition = null;
-        console.log('[Centered Date Menu] disabled');
+        if (this._patches) {
+            for (const [boxPointer, originalReposition] of this._patches) {
+                boxPointer._reposition = originalReposition;
+                boxPointer.queue_relayout();
+            }
+
+            this._patches.clear();
+            this._patches = null;
+        }
+
+        this._settings = null;
     }
 }
