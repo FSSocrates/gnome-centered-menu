@@ -4,7 +4,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const DATE_MENU_KEY = 'center-date-menu';
 const QUICK_SETTINGS_KEY = 'center-quick-settings';
 
-export default class CenteredDateMenuExtension extends Extension {
+export default class CenteredMenuExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._patches = new Map();
@@ -61,7 +61,7 @@ export default class CenteredDateMenuExtension extends Extension {
             const originalReposition = boxPointer._reposition;
 
             if (typeof originalReposition !== 'function') {
-                console.error('[Centered Date Menu] BoxPointer._reposition is unavailable');
+                console.error('[Centered Menu] BoxPointer._reposition is unavailable');
                 continue;
             }
 
@@ -100,7 +100,7 @@ export default class CenteredDateMenuExtension extends Extension {
 
                 if (!success) {
                     console.error(
-                        '[Centered Date Menu] Could not transform centered stage coordinates'
+                        '[Centered Menu] Could not transform centered stage coordinates'
                     );
                     return;
                 }
