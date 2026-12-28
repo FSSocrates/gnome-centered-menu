@@ -5,6 +5,7 @@ A GNOME Shell extension that centers the date and calendar popup horizontally wi
 ## Compatibility
 
 - GNOME Shell 46
+- GNOME Shell 51
 - JavaScript (GJS)
 - MIT license
 
@@ -42,7 +43,7 @@ On Xorg, log out and back in if the extension does not appear. On Wayland, use G
 
 ## Development
 
-The extension temporarily overrides the date menu's private `BoxPointer._reposition()` method and restores the original method when disabled. This relies on a GNOME Shell implementation detail and may need adjustment for other Shell versions.
+The extension temporarily overrides the date menu's private `BoxPointer._reposition()` method and restores the original method when disabled. This relies on a GNOME Shell implementation detail and may need adjustment for other Shell versions. The `_reposition(allocationBox)` signature and positioning fields were checked against GNOME Shell 46 and 51 source; runtime testing is still required on each version.
 
 ## License
 
