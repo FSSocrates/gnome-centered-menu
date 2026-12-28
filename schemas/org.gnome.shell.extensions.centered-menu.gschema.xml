@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.centered-menu"
+          path="/org/gnome/shell/extensions/centered-menu/">
+    <key name="center-date-menu" type="b">
+      <default>true</default>
+      <summary>Center the date menu</summary>
+      <description>Center the GNOME date and calendar popup horizontally.</description>
+    </key>
+    <key name="center-quick-settings" type="b">
+      <default>true</default>
+      <summary>Center the Quick Settings menu</summary>
+      <description>Center the GNOME Quick Settings popup horizontally.</description>
+    </key>
+  </schema>
+</schemalist>
