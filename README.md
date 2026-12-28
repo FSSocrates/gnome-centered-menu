@@ -1,6 +1,6 @@
 # Centered Date Menu
 
-A GNOME Shell extension that centers the date and calendar popup horizontally within its monitor's work area, independently of the panel clock position.
+A GNOME Shell extension that independently centers the date menu and Quick Settings popups horizontally within their monitor's work area.
 
 ## Compatibility
 
@@ -9,13 +9,22 @@ A GNOME Shell extension that centers the date and calendar popup horizontally wi
 - JavaScript (GJS)
 - MIT license
 
+## Preferences
+
+Open the extension preferences to control the two popup types independently:
+
+- **Center date menu** — centers the standard calendar and notification popup opened from the clock.
+- **Center Quick Settings menu** — centers the Quick Settings popup. This also handles the popup used by [Unified Panel](https://github.com/Aleixenandros/unified-panel), which redirects the clock to the Quick Settings menu.
+
+Both options are enabled by default. Changes apply immediately.
+
 ## Behavior
 
-- Centers the date menu popup horizontally on the monitor containing the panel clock.
-- Leaves the clock button in its original panel position.
+- Centers each enabled popup horizontally within its monitor's work area.
+- Leaves panel buttons in their original positions.
 - Preserves GNOME Shell's normal vertical placement, popup dimensions, animations, and menu behavior.
-- Keeps the popup within the monitor work area.
-- Centers the popup arrow beneath the popup; the arrow no longer points to the clock.
+- Keeps each popup within the monitor work area.
+- Centers the popup arrow beneath the popup; the arrow no longer points to its original trigger.
 
 ## Installation
 
@@ -29,21 +38,26 @@ cd gnome-centered-date-menu
 Install it for the current user:
 
 ```bash
-mkdir -p ~/.local/share/gnome-shell/extensions/centered-date-menu@fssocrates.github.io
-cp extension.js metadata.json ~/.local/share/gnome-shell/extensions/centered-date-menu@fssocrates.github.io/
-```
-
-Then enable it:
-
-```bash
+EXT_DIR="$HOME/.local/share/gnome-shell/extensions/centered-date-menu@fssocrates.github.io"
+mkdir -p "$EXT_DIR"
+cp extension.js prefs.js metadata.json "$EXT_DIR/"
+mkdir -p "$EXT_DIR/schemas"
+cp schemas/org.gnome.shell.extensions.centered-date-menu.gschema.xml "$EXT_DIR/schemas/"
+glib-compile-schemas "$EXT_DIR/schemas"
 gnome-extensions enable centered-date-menu@fssocrates.github.io
 ```
 
-On Xorg, log out and back in if the extension does not appear. On Wayland, use GNOME's supported extension reload/session workflow; restarting GNOME Shell generally requires logging out.
+Open preferences with:
+
+```bash
+gnome-extensions prefs centered-date-menu@fssocrates.github.io
+```
+
+On Wayland, log out and back in after installing or updating extension code. Preference changes themselves apply immediately.
 
 ## Development
 
-The extension temporarily overrides the date menu's private `BoxPointer._reposition()` method and restores the original method when disabled. This relies on a GNOME Shell implementation detail and may need adjustment for other Shell versions. The `_reposition(allocationBox)` signature and positioning fields were checked against GNOME Shell 46 and 51 source; runtime testing is still required on each version.
+The extension temporarily overrides the private `BoxPointer._reposition()` method on the selected popup objects and restores the original methods when disabled or when a preference is switched off. This relies on GNOME Shell implementation details and may need adjustment for other Shell versions.
 
 ## License
 
