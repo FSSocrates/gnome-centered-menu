@@ -6,6 +6,9 @@ export default class CenteredDateMenuExtension extends Extension {
         const dateMenu = Main.panel.statusArea.dateMenu;
         const boxPointer = dateMenu?.menu?._boxPointer;
 
+        console.log('[Centered Date Menu] enable(): dateMenu=%s boxPointer=%s',
+            Boolean(dateMenu), Boolean(boxPointer));
+
         if (!boxPointer) {
             console.error('[Centered Date Menu] Could not find the date menu BoxPointer');
             return;
@@ -14,20 +17,25 @@ export default class CenteredDateMenuExtension extends Extension {
         this._boxPointer = boxPointer;
         this._originalReposition = boxPointer._reposition;
 
+        if (typeof this._originalReposition !== 'function') {
+            console.error('[Centered Date Menu] BoxPointer._reposition is not a function');
+            return;
+        }
+
         const originalReposition = this._originalReposition;
 
         boxPointer._reposition = function (allocationBox) {
+            console.log('[Centered Date Menu] _reposition() called');
             originalReposition.call(this, allocationBox);
 
             const workArea = this._workArea;
-            if (!workArea)
+            if (!workArea) {
+                console.error('[Centered Date Menu] _workArea is unavailable');
                 return;
+            }
 
             const [, , naturalWidth] = this.get_preferred_size();
             const padding = this.get_theme_node().get_length('-arrow-rise');
-
-            // Center the popup in the source actor's monitor work area.
-            // Clamp it to the work area so it remains fully visible.
             const minX = workArea.x + padding;
             const maxX = Math.max(minX, workArea.x + workArea.width - padding - naturalWidth);
             const centeredX = Math.clamp(
@@ -36,8 +44,6 @@ export default class CenteredDateMenuExtension extends Extension {
                 maxX
             );
 
-            // Convert the centered stage coordinate into the popup parent's
-            // coordinate space, as GNOME Shell does in its own positioning code.
             let parent = this.get_parent();
             let success = false;
             let x = 0;
@@ -45,20 +51,24 @@ export default class CenteredDateMenuExtension extends Extension {
 
             while (!success && parent) {
                 [success, x, y] = parent.transform_stage_point(centeredX, workArea.y);
-                parent = parent.get_parent();
+                if (!success)
+                    parent = parent.get_parent();
             }
 
-            if (!success)
+            if (!success) {
+                console.error('[Centered Date Menu] Could not transform centered stage coordinates to parent coordinates');
                 return;
+            }
 
             allocationBox.set_origin(Math.floor(x), allocationBox.y1);
-
-            // Keep the arrow centered on the popup rather than pointing at
-            // the clock, whose position is intentionally independent.
             this.setArrowOrigin(naturalWidth / 2);
+
+            console.log('[Centered Date Menu] centered: workAreaX=%d workAreaWidth=%d popupWidth=%d popupX=%d',
+                workArea.x, workArea.width, naturalWidth, Math.floor(x));
         };
 
         boxPointer.queue_relayout();
+        console.log('[Centered Date Menu] Installed BoxPointer._reposition override');
     }
 
     disable() {
@@ -69,5 +79,6 @@ export default class CenteredDateMenuExtension extends Extension {
 
         this._boxPointer = null;
         this._originalReposition = null;
+        console.log('[Centered Date Menu] disabled');
     }
 }
