@@ -1,7 +1,7 @@
 import Adw from 'gi://Adw';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-export default class CenteredDateMenuPreferences extends ExtensionPreferences {
+export default class CenteredMenuPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
 
