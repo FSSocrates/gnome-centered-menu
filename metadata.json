@@ -1,0 +1,9 @@
+{
+  "uuid": "centered-date-menu@fssocrates.github.io",
+  "name": "Centered Date Menu",
+  "description": "Centers the GNOME Shell date and calendar popup independently of the panel clock position.",
+  "version": 1,
+  "shell-version": ["46"],
+  "url": "https://github.com/FSSocrates/gnome-centered-date-menu",
+  "license": "MIT"
+}
