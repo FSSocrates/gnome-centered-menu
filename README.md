@@ -31,12 +31,12 @@ cd gnome-centered-menu
 Install it for the current user:
 
 ```bash
-UUID="centered-date-menu@fssocrates.github.io"
+UUID="centered-menu@fssocrates.github.io"
 EXT_DIR="$HOME/.local/share/gnome-shell/extensions/$UUID"
 
 mkdir -p "$EXT_DIR/schemas"
 cp extension.js prefs.js metadata.json "$EXT_DIR/"
-cp schemas/org.gnome.shell.extensions.centered-date-menu.gschema.xml "$EXT_DIR/schemas/"
+cp schemas/org.gnome.shell.extensions.centered-menu.gschema.xml "$EXT_DIR/schemas/"
 glib-compile-schemas "$EXT_DIR/schemas"
 gnome-extensions enable "$UUID"
 ```
@@ -44,8 +44,10 @@ gnome-extensions enable "$UUID"
 Open preferences with:
 
 ```bash
-gnome-extensions prefs centered-date-menu@fssocrates.github.io
+gnome-extensions prefs centered-menu@fssocrates.github.io
 ```
+
+If you are upgrading from the previous UUID (`centered-date-menu@fssocrates.github.io`), disable the old extension and install this one under its new UUID. The new settings schema uses a new ID, so its preferences start at their defaults.
 
 On Wayland, log out and back in after installing or updating extension code. Preference changes themselves apply immediately.
 
