@@ -1,10 +1,10 @@
 {
   "uuid": "centered-date-menu@fssocrates.github.io",
-  "name": "Centered Date Menu",
-  "description": "Independently centers the GNOME Shell date menu and Quick Settings popups.",
+  "name": "Centered Menu",
+  "description": "Center GNOME Shell date menu and Quick Settings popups independently.",
   "version": 3,
   "shell-version": ["46", "51"],
   "settings-schema": "org.gnome.shell.extensions.centered-date-menu",
-  "url": "https://github.com/FSSocrates/gnome-centered-date-menu",
+  "url": "https://github.com/FSSocrates/gnome-centered-menu",
   "license": "MIT"
 }
